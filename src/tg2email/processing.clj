@@ -105,7 +105,7 @@
                 text)))
 
 
-(defn tg-link 
+(defn tg-link-mailgun
     [config message {id :file_id size :file_size}]
     (if (< size 20000000)
         
@@ -125,11 +125,38 @@
             :content (str (text-or-caption message) " 🚫✉️ файл больше 20-ти мегабайт.")}]))
 
 
-(defn media->link [config message coll]
+(defn tg-link-postal
+    [token message {id :file_id size :file_size}]
+    (if (< size 20000000)
+        
+
+        [{  :type :attachment
+            :content (str "https://api.telegram.org/file/bot"
+                                                token
+                                                "/"
+                                                (:file_path (:result (telegram/get-file token id)))
+                                                )}
+        {   :type "text/plain; charset=utf-8"
+            :content (str (text-or-caption message))}]
+
+        [{  :type "text/plain; charset=utf-8"
+            :content (str (text-or-caption message) " 🚫✉️ файл больше 20-ти мегабайт.")}]))
+
+
+
+(defn media->link-mailgun [config message coll]
     (if (= (type coll) java.lang.String)
         [{   :name "text"
              :content coll}]
-        (tg-link config message coll)))
+        (tg-link-mailgun config message coll)))
+
+
+
+(defn media->link-postal [config message coll]
+    (if (= (type coll) java.lang.String)
+        [{   :type "text/plain; charset=utf-8"
+             :content coll}]
+        (tg-link-postal config message coll)))
 
 
 (defn process-body [config message]
@@ -140,4 +167,4 @@
             (drop 1)
             (sort-by :file_size)
             last
-            (media->link config message)))
+            (media->link-postal config message)))
